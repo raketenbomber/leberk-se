@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <title>Leberkäse-Bestellung</title>
-<meta name="claude:search" content="Bestell-App für Leberkäse für mehrere Personen, auch als Web-App auf dem Startbildschirm. Pro Person wählt man Brötchen, dicke oder dünne Scheibe, Zwiebeln, Ei und Anzahl, sieht den Preis und trägt ein, wie viel Bargeld jeder gegeben hat. Ein Kassenbon zeigt die gebündelte Bestellung mit Summe, was noch fehlt und wer wie viel zurückbekommt. Metzgerei-Theke, Sammelbestellung, Geld einsammeln.">
+<meta name="claude:search" content="Bestell-App für Leberkäse für mehrere Personen, auch als Web-App auf dem Startbildschirm. Pro Person wählt man eine oder mehrere Bestellungen mit Brötchen, dicke oder dünne Scheibe, Zwiebeln, Ei und Anzahl, sieht den Preis und trägt ein, wie viel Bargeld jeder gegeben hat. Ein Kassenbon zeigt die gebündelte Bestellung mit Summe, was noch fehlt und wer wie viel zurückbekommt. Metzgerei-Theke, Sammelbestellung, Geld einsammeln.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Patua+One&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&display=swap" rel="stylesheet">
 <style>
@@ -70,6 +70,11 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{flex:1 1 0;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-weight:700;padding:6px 8px;transition:background .15s}
 .seg button[aria-pressed=true]{background:var(--crust);border-color:var(--crust);color:#fff6ee}
+.it{border:1px solid var(--line);border-radius:14px;padding:6px 12px 8px;margin-top:10px;background:color-mix(in srgb,var(--bg) 50%,var(--card))}
+.it .ih{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:var(--crust);font-size:14px}
+.it .ih .del{width:40px;min-height:36px}
+.more{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.more button{flex:1 1 180px;background:transparent;border:2px dashed var(--line);color:var(--crust);font-weight:800;padding:0 10px}
 .cash{margin-top:10px;padding-top:12px;border-top:2px dashed var(--line)}
 .cash .in{display:flex;gap:8px;align-items:center}
 .cash input{width:7.5em;font:inherit;font-size:18px;font-weight:800;text-align:right;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:6px 10px;min-height:44px}
@@ -174,18 +179,20 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const eur=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const dec=c=>(c/100).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
 const parse=s=>{const v=parseFloat(String(s).replace(/\s|€/g,'').replace(',','.'));return isFinite(v)&&v>0?Math.round(v*100):0};
-const neu=i=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:'Person '+i,br:'n',dick:true,zw:false,ei:false,n:1,paid:0});
-
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const item=(o={})=>({iid:uid(),br:'n',dick:true,zw:false,ei:false,n:1,...o});
+const neu=i=>({id:uid(),name:'Person '+i,paid:0,items:[item()]});
 let ps,pr;
 try{ps=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!Array.isArray(ps)){try{ps=JSON.parse(localStorage.getItem('lkBestellung1'))}catch(e){}}
 if(!Array.isArray(ps)||!ps.length)ps=[neu(1)];
-ps=ps.map(p=>({...p,br:p.br===true?'n':p.br,paid:+p.paid||0}));
+ps=ps.map(p=>{const items=Array.isArray(p.items)&&p.items.length?p.items:[item({br:p.br===true?'n':(p.br??'n'),dick:p.dick??true,zw:!!p.zw,ei:!!p.ei,n:p.n||1})];return{id:p.id||uid(),name:p.name||'Person',paid:+p.paid||0,items:items.map(i=>({iid:i.iid||uid(),...i}))}});
 try{pr={...DEF,...JSON.parse(localStorage.getItem(PKEY)||'{}')}}catch(e){pr={...DEF}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ps));localStorage.setItem(PKEY,JSON.stringify(pr))}catch(e){}};
 
 const unit=p=>(p.dick?pr.lk200:pr.lk100)+(p.br==='n'?pr.br:p.br==='m'?pr.brm:0)+(p.zw?pr.zw:0)+(p.ei?pr.ei:0);
-const cost=p=>unit(p)*p.n;
+const cost=p=>p.items.reduce((a,i)=>a+unit(i)*i.n,0);
+const cnt=p=>p.items.reduce((a,i)=>a+i.n,0);
 const desc=p=>[
   p.br==='n'?'im Brötchen':p.br==='m'?'im Mehrkornbrötchen':'ohne Brötchen',
   p.dick?'dicke Scheibe':'dünne Scheibe',
@@ -201,12 +208,16 @@ function status(p){
 }
 
 function renderList(){
-  $('list').innerHTML=ps.map(p=>{const s=status(p);return `<article class="p" data-id="${p.id}">
+  $('list').innerHTML=ps.map(p=>{const s=status(p),many=p.items.length>1;return `<article class="p" data-id="${p.id}">
     <div class="ph"><input value="${esc(p.name)}" aria-label="Name" data-k="name"><span class="price num" data-price>${eur(cost(p))}</span>
     ${ps.length>1?`<button class="del" data-del aria-label="Person entfernen">✕</button>`:''}</div>
-    ${OPTS.map(([k,l,vs])=>`<div class="row"><span>${l}</span><div class="seg" role="group" aria-label="${l}">
-      ${vs.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${p[k]===v}">${t}</button>`).join('')}
-    </div></div>`).join('')}
+    ${p.items.map((it,ix)=>`<div class="${many?'it':''}" data-iid="${it.iid}">
+      ${many?`<div class="ih"><span>Bestellung ${ix+1} · <span class="num" data-ip>${eur(unit(it)*it.n)}</span></span><button class="del" data-idel aria-label="Bestellung entfernen">✕</button></div>`:''}
+      ${OPTS.map(([k,l,vs])=>`<div class="row"><span>${l}</span><div class="seg" role="group" aria-label="${l}">
+        ${vs.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${it[k]===v}">${t}</button>`).join('')}
+      </div></div>`).join('')}
+    </div>`).join('')}
+    <div class="more"><button data-more="extra">+ Extra Scheibe ohne Brötchen</button><button data-more="neu">+ Weitere Bestellung</button></div>
     <div class="cash"><div class="in">
       <input inputmode="decimal" placeholder="0,00 €" aria-label="Bargeld von ${esc(p.name)}" data-k="paid" value="${p.paid?dec(p.paid):''}">
       <div class="chips"><button data-c="fit">Passend</button><button data-c="500">+5 €</button><button data-c="1000">+10 €</button><button data-c="2000">+20 €</button><button class="z" data-c="0" aria-label="Bargeld zurücksetzen">0</button></div>
@@ -216,19 +227,20 @@ function renderList(){
 function refreshCard(p){
   const c=document.querySelector(`.p[data-id="${p.id}"]`);if(!c)return;
   c.querySelector('[data-price]').textContent=eur(cost(p));
+  for(const it of p.items){const el=c.querySelector(`[data-iid="${it.iid}"] [data-ip]`);if(el)el.textContent=eur(unit(it)*it.n)}
   const s=status(p),st=c.querySelector('[data-st]');st.className='st '+s[0];st.textContent=s[1];
 }
 
 function groups(){
   const m=new Map();
-  for(const p of ps){
-    const key=[p.br,p.dick,p.zw,p.ei].join();
-    if(!m.has(key))m.set(key,{p,n:0,who:[]});
-    const g=m.get(key);g.n+=p.n;g.who.push(p.n>1?`${p.name} (${p.n})`:p.name);
+  for(const p of ps)for(const it of p.items){
+    const key=[it.br,it.dick,it.zw,it.ei].join();
+    if(!m.has(key))m.set(key,{p:it,n:0,who:[]});
+    const g=m.get(key);g.n+=it.n;g.who.push(it.n>1?`${p.name} (${it.n})`:p.name);
   }
   return [...m.values()];
 }
-const totals=()=>{const t=ps.reduce((a,p)=>a+cost(p),0),paid=ps.reduce((a,p)=>a+p.paid,0),open=ps.reduce((a,p)=>a+Math.max(0,cost(p)-p.paid),0),back=ps.reduce((a,p)=>a+Math.max(0,p.paid-cost(p)),0);return{t,paid,open,back,n:ps.reduce((a,p)=>a+p.n,0)}};
+const totals=()=>{const t=ps.reduce((a,p)=>a+cost(p),0),paid=ps.reduce((a,p)=>a+p.paid,0),open=ps.reduce((a,p)=>a+Math.max(0,cost(p)-p.paid),0),back=ps.reduce((a,p)=>a+Math.max(0,p.paid-cost(p)),0);return{t,paid,open,back,n:ps.reduce((a,p)=>a+cnt(p),0)}};
 
 const say=p=>{
   const base=p.br==='n'?'Leberkäsbrötchen':p.br==='m'?'Leberkäse im Mehrkornbrötchen':'Leberkäse ohne Brötchen';
@@ -272,11 +284,15 @@ $('list').addEventListener('click',e=>{
   const card=e.target.closest('.p');if(!card)return;
   const p=ps.find(x=>x.id===card.dataset.id);
   if(e.target.closest('[data-del]')){ps=ps.filter(x=>x!==p);all();return}
+  const mo=e.target.closest('[data-more]');
+  if(mo){p.items.push(mo.dataset.more==='extra'?item({br:false}):item());all();return}
+  if(e.target.closest('[data-idel]')){const iid=e.target.closest('[data-iid]').dataset.iid;p.items=p.items.filter(i=>i.iid!==iid);all();return}
   const c=e.target.closest('button[data-c]');
   if(c){const v=c.dataset.c;p.paid=v==='fit'?cost(p):v==='0'?0:p.paid+(+v);card.querySelector('[data-k=paid]').value=p.paid?dec(p.paid):'';refreshCard(p);renderSum();save();return}
   const b=e.target.closest('button[data-v]');if(!b)return;
+  const it=p.items.find(i=>i.iid===b.closest('[data-iid]').dataset.iid);
   const k=b.dataset.k,raw=b.dataset.v;
-  p[k]=k==='n'?+raw:raw==='true'?true:raw==='false'?false:raw;
+  it[k]=k==='n'?+raw:raw==='true'?true:raw==='false'?false:raw;
   for(const s of b.parentElement.children)s.setAttribute('aria-pressed',s===b);
   refreshCard(p);renderSum();save();
 });
