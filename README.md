@@ -3,6 +3,8 @@
 Kleine Web-App zum Leberkäse-Bestellen für mehrere Personen.
 
 - Pro Person: Brötchen ja/nein, dicke/dünne Scheibe, Zwiebel ja/nein, Ei ja/nein, Anzahl 1–4
+- Preise vom Primus-Bon (anpassbar), Summe pro Person und gesamt
+- Bargeld pro Person eintragen: was fehlt, wer was zurückbekommt
 - Zusammenfassung als Kassenbon, gleiche Bestellungen werden gebündelt
 - „Zur Kasse“ zeigt die Bestellung groß zum Vorzeigen an der Kasse
 - Funktioniert offline und lässt sich auf den Home-Bildschirm legen
