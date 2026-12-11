@@ -230,8 +230,13 @@ function groups(){
 }
 const totals=()=>{const t=ps.reduce((a,p)=>a+cost(p),0),paid=ps.reduce((a,p)=>a+p.paid,0),open=ps.reduce((a,p)=>a+Math.max(0,cost(p)-p.paid),0),back=ps.reduce((a,p)=>a+Math.max(0,p.paid-cost(p)),0);return{t,paid,open,back,n:ps.reduce((a,p)=>a+p.n,0)}};
 
+const say=p=>{
+  const base=p.br==='n'?'Leberkäsbrötchen':p.br==='m'?'Leberkäse im Mehrkornbrötchen':'Leberkäse ohne Brötchen';
+  const ex=[p.zw&&'Zwiebeln',p.ei&&'Ei'].filter(Boolean);
+  return base+', '+(p.dick?'dick':'dünn')+(ex.length?', mit '+ex.join(' und '):'');
+};
 function lines(big){
-  return groups().map(g=>{const d=desc(g.p);return `<div class="ln"><b>${g.n}×</b><div>Leberkäse ${d[0]}<br>${d.slice(1).join(', ')}${big?'':`<small>${esc(g.who.join(', '))}</small>`}</div>${big?'':`<span class="num">${eur(unit(g.p)*g.n)}</span>`}</div>`}).join('');
+  return groups().map(g=>`<div class="ln"><b>${g.n}×</b><div>${say(g.p)}${big?'':`<small>${esc(g.who.join(', '))}</small>`}</div>${big?'':`<span class="num">${eur(unit(g.p)*g.n)}</span>`}</div>`).join('');
 }
 
 function renderSum(){
@@ -251,7 +256,7 @@ function renderSum(){
 
 function text(){
   const T=totals();
-  return 'Leberkäse-Bestellung\n'+groups().map(g=>`${g.n}x Leberkäse ${desc(g.p).join(', ')} – ${eur(unit(g.p)*g.n)} (${g.who.join(', ')})`).join('\n')
+  return 'Leberkäse-Bestellung\n'+groups().map(g=>`${g.n}x ${say(g.p)} – ${eur(unit(g.p)*g.n)} (${g.who.join(', ')})`).join('\n')
    +`\nSumme: ${eur(T.t)}\n\nBargeld:\n`+ps.map(p=>{const d=p.paid-cost(p);return `${p.name}: ${eur(cost(p))}, gegeben ${eur(p.paid)}${d<0?', fehlt '+eur(-d):d>0?', bekommt '+eur(d)+' zurück':', passt'}`}).join('\n')
    +`\nEingesammelt: ${eur(T.paid)}${T.paid<T.t?' · fehlt noch '+eur(T.t-T.paid):''}`;
 }
