@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Leberkäse">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#8a4a22">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Leberkäse-Bestellung</title>
+<meta name="claude:search" content="Kleine Bestell-App für Leberkäse, auch als Web-App auf dem Startbildschirm nutzbar für mehrere Personen. Pro Person wählt man Brötchen, dicke oder dünne Scheibe, Zwiebeln, Ei und die Anzahl 1 bis 4. Am Ende entsteht ein Kassenbon-artiger Zettel mit zusammengefasster Bestellung zum Vorzeigen oder Vorlesen an der Kasse, in großer Schrift. Metzgerei-Theke, Brotzeit-Bestellliste, Sammelbestellung.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Patua+One&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: deftig, freundlich, schnell — Mittagspause an der Metzgertheke
+   IDEA: der Bestellzettel der Metzgerei, der am Ende zum Kassenbon wird
+   PICTURE: die Bestellkarten selbst; oben eine gezeichnete Leberkässemmel
+   COLOUR and TYPE: Krustenbraun, Leberkäs-Rosa, Semmelgold auf Papierweiß; Patua One + Nunito Sans
+   LAYOUT: eine ruhige Spalte, Karten pro Person, Bon unten, groß lesbar */
+:root{color-scheme:light dark;--bg:light-dark(#fbf6ef,#1c1410);--card:light-dark(#fff,#2a1e18);--ink:light-dark(#2b1a12,#f6ebe2);--mute:light-dark(#7a6356,#c2ab9c);--crust:light-dark(#8a4a22,#d98a55);--pink:light-dark(#f2c4bd,#6e3a36);--gold:light-dark(#e3a93c,#e3a93c);--line:light-dark(#ead9c8,#433128)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+h1,h2{font-family:"Patua One",Georgia,serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(4vw,14px,env(safe-area-inset-left,0px));padding-right:max(4vw,14px,env(safe-area-inset-right,0px))}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--crust);color:#fff6ee;padding:calc(18px + env(safe-area-inset-top,0px)) 0 24px}
+.top .wrap{display:flex;align-items:center;gap:16px}
+.top h1{font-size:clamp(30px,6vw,44px)}
+.top p{margin:4px 0 0;opacity:.85}
+.top svg{flex:none;width:clamp(88px,20vw,130px);height:auto}
+</style>
+<header class="top"><div class="wrap">
+  <svg viewBox="0 0 140 90" aria-hidden="true">
+    <ellipse cx="70" cy="82" rx="60" ry="6" fill="#000" opacity=".18"/>
+    <path d="M12 52 Q14 74 70 76 Q126 74 128 52 Z" fill="#e3a93c"/>
+    <path d="M18 56 Q30 70 70 71" stroke="#b8781f" stroke-width="2" fill="none" opacity=".6"/>
+    <rect x="10" y="36" width="120" height="18" rx="6" fill="#f2b3a8"/>
+    <rect x="10" y="36" width="120" height="5" rx="3" fill="#a5582d"/>
+    <path d="M14 36 Q16 8 70 6 Q124 8 126 36 Z" fill="#e8ae45"/>
+    <path d="M30 22 Q50 12 68 14" stroke="#fff3d6" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>
+    <g fill="#fff3d6" opacity=".8"><circle cx="58" cy="20" r="1.6"/><circle cx="76" cy="16" r="1.6"/><circle cx="90" cy="22" r="1.6"/><circle cx="66" cy="26" r="1.6"/></g>
+  </svg>
+  <div><h1>Leberkäse bestellen</h1><p>Für jede Person auswählen, unten steht der fertige Zettel für die Kasse.</p></div>
+</div></header>
+
+<style>
+.list{display:grid;gap:14px;padding:22px 0 8px}
+.p{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px 16px;box-shadow:0 2px 0 var(--line)}
+.ph{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.ph input{flex:1;font:inherit;font-size:17px;font-weight:800;color:var(--ink);background:transparent;border:0;border-bottom:2px dashed var(--line);padding:6px 2px;min-height:44px}
+.del{background:transparent;color:var(--mute);width:44px;font-size:22px}
+.del:hover{color:var(--crust)}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:center;gap:10px;padding:5px 0}
+.row>span{font-weight:700;color:var(--mute);font-size:15px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 0;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-weight:700;padding:6px 10px;transition:background .15s}
+.seg button[aria-pressed=true]{background:var(--crust);border-color:var(--crust);color:#fff6ee}
+.add{width:100%;background:transparent;border:2px dashed var(--crust);color:var(--crust);font-weight:800;font-size:17px;margin:6px 0 4px}
+.add:hover{background:var(--pink)}
+@media(max-width:420px){.row{grid-template-columns:minmax(0,1fr)}.row>span{font-size:14px}}
+</style>
+<main class="wrap">
+  <section class="list" id="list" aria-label="Personen"></section>
+  <button class="add" id="add">+ Person hinzufügen</button>
+
+<style>
+.bon{margin:26px auto 40px;background:#fffdf8;color:#1d140f;border-radius:6px;padding:22px 20px 26px;box-shadow:0 10px 28px rgba(60,30,10,.18);position:relative;font-size:18px}
+.bon::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:12px;background:radial-gradient(circle at 8px 0,#fffdf8 7px,transparent 8px) 0 0/16px 12px repeat-x}
+.bon h2{font-size:28px;text-align:center;color:#8a4a22}
+.bon .sub{text-align:center;color:#7a6356;font-size:14px;margin:2px 0 14px}
+.bon hr{border:0;border-top:2px dashed #d9c6b4;margin:14px 0}
+.ln{display:flex;gap:12px;align-items:baseline;padding:6px 0}
+.ln b{font-family:"Patua One",serif;font-size:28px;min-width:2.2em;color:#8a4a22;white-space:nowrap}
+.ln div{font-size:19px;line-height:1.35}
+.ln small{display:block;color:#7a6356;font-size:14px}
+.tot{display:flex;justify-content:space-between;font-weight:800;font-size:20px}
+.who{font-size:14px;color:#7a6356}
+.who li{margin:2px 0}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.acts button{flex:1 1 140px;font-weight:800}
+.b1{background:#8a4a22;color:#fff6ee}.b2{background:#f2e5d8;color:#5a3520}
+.empty{text-align:center;color:#7a6356;padding:10px 0}
+.big{position:fixed;inset:0;background:#fffdf8;color:#1d140f;z-index:9;overflow:auto;padding:calc(24px + env(safe-area-inset-top,0px)) max(5vw,16px) calc(24px + env(safe-area-inset-bottom,0px));display:none}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:10px max(14px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+.bar button{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:732px;margin:0 auto;background:var(--crust);color:#fff6ee;font-weight:800;font-size:18px;padding:0 20px;min-height:56px;border-radius:16px}
+.bar span:last-child{background:#fff6ee;color:#8a4a22;border-radius:999px;padding:2px 12px;font-family:"Patua One",serif}
+.big.on{display:block}
+.big .ln b{font-size:clamp(40px,9vw,64px)}.big .ln div{font-size:clamp(24px,5vw,36px)}
+.big h2{font-family:"Patua One",serif;font-size:clamp(30px,6vw,44px);color:#8a4a22;margin-bottom:10px}
+.big button{background:#8a4a22;color:#fff;padding:0 20px;font-weight:800;margin-top:18px;width:100%}
+</style>
+  <section class="bon" aria-labelledby="bt">
+    <h2 id="bt">Für die Kasse</h2>
+    <p class="sub" id="date"></p>
+    <div id="sum"></div>
+    <div class="acts">
+      <button class="b1" id="show">Groß anzeigen</button>
+      <button class="b2" id="copy">Text kopieren</button>
+      <button class="b2" id="reset">Neu anfangen</button>
+    </div>
+  </section>
+</main>
+
+<nav class="bar"><button id="go"><span>Zur Kasse</span><span id="cnt">1</span></button></nav>
+
+<div class="big" id="big" role="dialog" aria-label="Bestellung groß"><h2>Einmal bitte:</h2><div id="bigsum"></div><button id="close">Schließen</button></div>
+
+<script>
+{
+const KEY='lkBestellung1';
+const OPTS=[
+  ['br','Brötchen',[[true,'Ja'],[false,'Nein']]],
+  ['dick','Scheibe',[[true,'Dick'],[false,'Dünn']]],
+  ['zw','Zwiebel',[[true,'Ja'],[false,'Nein']]],
+  ['ei','Ei',[[true,'Ja'],[false,'Nein']]],
+  ['n','Anzahl',[[1,'1'],[2,'2'],[3,'3'],[4,'4']]]
+];
+const neu=i=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:'Person '+i,br:true,dick:true,zw:false,ei:false,n:1});
+let ps;
+try{ps=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!Array.isArray(ps)||!ps.length)ps=[neu(1)];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ps))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+const desc=p=>[
+  p.br?'im Brötchen':'ohne Brötchen',
+  p.dick?'dicke Scheibe':'dünne Scheibe',
+  p.zw?'mit Zwiebeln':'ohne Zwiebeln',
+  p.ei?'mit Ei':'ohne Ei'
+];
+
+function renderList(){
+  $('list').innerHTML=ps.map(p=>`<article class="p" data-id="${p.id}">
+    <div class="ph"><input value="${esc(p.name)}" aria-label="Name" data-k="name">
+    ${ps.length>1?`<button class="del" data-del aria-label="Person entfernen">✕</button>`:''}</div>
+    ${OPTS.map(([k,l,vs])=>`<div class="row"><span>${l}</span><div class="seg" role="group" aria-label="${l}">
+      ${vs.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${p[k]===v}">${t}</button>`).join('')}
+    </div></div>`).join('')}
+  </article>`).join('');
+}
+
+function groups(){
+  const m=new Map();
+  for(const p of ps){
+    const key=[p.br,p.dick,p.zw,p.ei].join();
+    if(!m.has(key))m.set(key,{p,n:0,who:[]});
+    const g=m.get(key);g.n+=p.n;g.who.push(p.n>1?`${p.name} (${p.n})`:p.name);
+  }
+  return [...m.values()];
+}
+
+function lines(big){
+  const gs=groups();
+  return gs.map(g=>{const d=desc(g.p);return `<div class="ln"><b>${g.n}×</b><div>Leberkäse ${d[0]}<br>${d.slice(1).join(', ')}${big?'':`<small>${esc(g.who.join(', '))}</small>`}</div></div>`}).join('');
+}
+
+function renderSum(){
+  const total=ps.reduce((a,p)=>a+p.n,0);
+  const br=ps.reduce((a,p)=>a+(p.br?p.n:0),0);
+  $('sum').innerHTML=lines(false)+`<hr>
+    <div class="tot"><span>Gesamt</span><span>${total} Leberkäse</span></div>
+    <div class="who">davon ${br} im Brötchen · ${ps.length} ${ps.length===1?'Person':'Personen'}</div>`;
+  $('bigsum').innerHTML=lines(true);
+  $('cnt').textContent=total+' Stück';
+}
+
+function text(){
+  const gs=groups();
+  return 'Leberkäse-Bestellung\n'+gs.map(g=>{const d=desc(g.p);return `${g.n}x Leberkäse ${d.join(', ')} (${g.who.join(', ')})`}).join('\n')+`\nGesamt: ${ps.reduce((a,p)=>a+p.n,0)} Stück`;
+}
+
+function all(){renderList();renderSum();save()}
+
+$('list').addEventListener('click',e=>{
+  const card=e.target.closest('.p');if(!card)return;
+  const p=ps.find(x=>x.id===card.dataset.id);
+  if(e.target.closest('[data-del]')){ps=ps.filter(x=>x!==p);all();return}
+  const b=e.target.closest('button[data-v]');if(!b)return;
+  const k=b.dataset.k,raw=b.dataset.v;
+  p[k]=k==='n'?+raw:raw==='true';
+  for(const s of b.parentElement.children)s.setAttribute('aria-pressed',s===b);
+  renderSum();save();
+});
+$('list').addEventListener('input',e=>{
+  if(e.target.dataset.k!=='name')return;
+  const p=ps.find(x=>x.id===e.target.closest('.p').dataset.id);
+  p.name=e.target.value||'Ohne Name';renderSum();save();
+});
+$('add').addEventListener('click',()=>{
+  ps.push(neu(ps.length+1));all();
+  const ins=document.querySelectorAll('.p input');const last=ins[ins.length-1];
+  last.scrollIntoView({behavior:'smooth',block:'center'});last.select();
+});
+$('reset').addEventListener('click',e=>{
+  const b=e.currentTarget;
+  if(b.dataset.sure){ps=[neu(1)];all();b.textContent='Neu anfangen';delete b.dataset.sure;return}
+  b.dataset.sure='1';b.textContent='Wirklich löschen?';
+  setTimeout(()=>{if(b.dataset.sure){delete b.dataset.sure;b.textContent='Neu anfangen'}},3000);
+});
+$('copy').addEventListener('click',async e=>{
+  const b=e.currentTarget;
+  try{await navigator.clipboard.writeText(text());b.textContent='Kopiert ✓'}catch(err){b.textContent='Kopieren nicht möglich'}
+  setTimeout(()=>b.textContent='Text kopieren',1800);
+});
+$('show').addEventListener('click',()=>$('big').classList.add('on'));
+$('go').addEventListener('click',()=>$('big').classList.add('on'));
+$('close').addEventListener('click',()=>$('big').classList.remove('on'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('big').classList.remove('on')});
+
+const d=new Date();
+$('date').textContent=d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})+' · '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr';
+all();
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
